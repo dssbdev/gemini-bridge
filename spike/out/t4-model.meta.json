@@ -1,0 +1,25 @@
+{
+  "name": "t4-model",
+  "args": [
+    "-p",
+    "In one short sentence: what is the capital of Australia?",
+    "--agent",
+    "asker",
+    "--model",
+    "gemini-3.8-flash-low",
+    "--output-format",
+    "stream-json",
+    "--print-timeout",
+    "3m"
+  ],
+  "cwd": "C:\\Users\\you\\AppData\\Local\\Temp\\claude\\C--Users-you-Documents-Projects-gemini-bridge\\1ab9e527-90a2-4fd3-b881-dcf25288d1c3\\scratchpad\\ws\\t4-model",
+  "exit_code": 0,
+  "signal": null,
+  "killed_by_hard_timeout": false,
+  "wall_ms": 8010,
+  "first_stdout_byte_ms": 6229,
+  "stdout_bytes": 2475,
+  "stderr_bytes": 0,
+  "pid": 35292,
+  "started": "2026-10-04T17:11:23.470Z"
+}

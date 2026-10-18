@@ -1,0 +1,23 @@
+{
+  "name": "t3b-image",
+  "args": [
+    "-p",
+    "Generate a simple image: a flat red circle centered on a plain white background.",
+    "--agent",
+    "imager",
+    "--output-format",
+    "stream-json",
+    "--print-timeout",
+    "5m"
+  ],
+  "cwd": "C:\\Users\\you\\AppData\\Local\\Temp\\claude\\C--Users-you-Documents-Projects-gemini-bridge\\1ab9e527-90a2-4fd3-b881-dcf25288d1c3\\scratchpad\\ws\\t3b-image",
+  "exit_code": 0,
+  "signal": null,
+  "killed_by_hard_timeout": false,
+  "wall_ms": 40468,
+  "first_stdout_byte_ms": 3332,
+  "stdout_bytes": 6238,
+  "stderr_bytes": 0,
+  "pid": 7928,
+  "started": "2026-10-04T17:13:08.031Z"
+}

@@ -1,0 +1,21 @@
+{
+  "name": "pipe-stream-2",
+  "args": [
+    "-p",
+    "Reply with exactly: OK",
+    "--output-format",
+    "stream-json",
+    "--print-timeout",
+    "2m"
+  ],
+  "cwd": "C:\\Users\\you\\AppData\\Local\\Temp\\claude\\C--Users-you-Documents-Projects-gemini-bridge\\1ab9e527-90a2-4fd3-b881-dcf25288d1c3\\scratchpad\\ws\\empty",
+  "exit_code": 0,
+  "signal": null,
+  "killed_by_hard_timeout": false,
+  "wall_ms": 5027,
+  "first_stdout_byte_ms": 2726,
+  "stdout_bytes": 2372,
+  "stderr_bytes": 0,
+  "pid": 39800,
+  "started": "2026-10-04T17:01:26.659Z"
+}

@@ -1,0 +1,13 @@
+{
+  "bridge-guard": {
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "node guard.mjs PreToolUse", "timeout": 10 } ] }
+    ],
+    "PreInvocation": [
+      { "type": "command", "command": "node guard.mjs PreInvocation", "timeout": 10 }
+    ],
+    "Stop": [
+      { "type": "command", "command": "node guard.mjs Stop", "timeout": 10 }
+    ]
+  }
+}

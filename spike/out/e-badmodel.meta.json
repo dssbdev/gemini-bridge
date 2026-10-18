@@ -1,0 +1,25 @@
+{
+  "name": "e-badmodel",
+  "args": [
+    "-p",
+    "Reply OK",
+    "--agent",
+    "asker",
+    "--model",
+    "gemini-9-nonexistent",
+    "--output-format",
+    "json",
+    "--print-timeout",
+    "1m"
+  ],
+  "cwd": "C:\\Users\\you\\AppData\\Local\\Temp\\claude\\C--Users-you-Documents-Projects-gemini-bridge\\1ab9e527-90a2-4fd3-b881-dcf25288d1c3\\scratchpad\\ws\\e-badmodel",
+  "exit_code": 1,
+  "signal": null,
+  "killed_by_hard_timeout": false,
+  "wall_ms": 2686,
+  "first_stdout_byte_ms": 2427,
+  "stdout_bytes": 768,
+  "stderr_bytes": 553,
+  "pid": 24648,
+  "started": "2026-10-04T17:16:13.027Z"
+}

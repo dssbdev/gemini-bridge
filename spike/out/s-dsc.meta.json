@@ -1,0 +1,26 @@
+{
+  "name": "s-dsc",
+  "args": [
+    "-p",
+    "/usage",
+    "--disable-slash-commands",
+    "--agent",
+    "asker",
+    "--model",
+    "gemini-3.8-flash-low",
+    "--output-format",
+    "stream-json",
+    "--print-timeout",
+    "1m"
+  ],
+  "cwd": "C:\\Users\\you\\AppData\\Local\\Temp\\claude\\C--Users-you-Documents-Projects-gemini-bridge\\1ab9e527-90a2-4fd3-b881-dcf25288d1c3\\scratchpad\\ws\\s-dsc",
+  "exit_code": 0,
+  "signal": null,
+  "killed_by_hard_timeout": false,
+  "wall_ms": 10362,
+  "first_stdout_byte_ms": 5777,
+  "stdout_bytes": 5320,
+  "stderr_bytes": 0,
+  "pid": 3988,
+  "started": "2026-10-04T17:25:03.471Z"
+}

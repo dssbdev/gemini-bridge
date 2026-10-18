@@ -1,0 +1,1 @@
+{"conversation_id":"7c7ef0c7-2cde-4ba3-8b49-ce6a530b0f31","status":"SUCCESS","response":"default_api:manage_task\n","duration_seconds":38.6315555,"num_turns":1,"usage":{"input_tokens":2130,"output_tokens":11975,"thinking_tokens":11968,"cache_read_tokens":0,"total_tokens":14105}}

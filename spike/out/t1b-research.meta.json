@@ -1,0 +1,23 @@
+{
+  "name": "t1b-research",
+  "args": [
+    "-p",
+    "What are the main differences between the Garmin Forerunner 970 and the Forerunner 570? Read at least two independent sources. Keep it under 200 words.",
+    "--agent",
+    "researcher",
+    "--output-format",
+    "stream-json",
+    "--print-timeout",
+    "10m"
+  ],
+  "cwd": "C:\\Users\\you\\AppData\\Local\\Temp\\claude\\C--Users-you-Documents-Projects-gemini-bridge\\1ab9e527-90a2-4fd3-b881-dcf25288d1c3\\scratchpad\\ws\\t1b-research",
+  "exit_code": 0,
+  "signal": null,
+  "killed_by_hard_timeout": false,
+  "wall_ms": 82954,
+  "first_stdout_byte_ms": 2812,
+  "stdout_bytes": 40920,
+  "stderr_bytes": 0,
+  "pid": 34604,
+  "started": "2026-10-04T17:13:08.024Z"
+}

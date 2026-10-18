@@ -1,0 +1,23 @@
+{
+  "name": "m-yt",
+  "args": [
+    "-p",
+    "Use read_url_content on https://www.youtube.com/watch?v=jNQXAC9IVRw and describe what happens in the video. State clearly whether you accessed the video content itself or only the page text.",
+    "--agent",
+    "researcher",
+    "--output-format",
+    "stream-json",
+    "--print-timeout",
+    "10m"
+  ],
+  "cwd": "C:\\Users\\you\\AppData\\Local\\Temp\\claude\\C--Users-you-Documents-Projects-gemini-bridge\\1ab9e527-90a2-4fd3-b881-dcf25288d1c3\\scratchpad\\ws\\m-yt",
+  "exit_code": 0,
+  "signal": null,
+  "killed_by_hard_timeout": false,
+  "wall_ms": 24606,
+  "first_stdout_byte_ms": 2792,
+  "stdout_bytes": 15314,
+  "stderr_bytes": 0,
+  "pid": 5228,
+  "started": "2026-10-04T17:15:29.537Z"
+}
