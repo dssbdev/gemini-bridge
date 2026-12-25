@@ -9,7 +9,10 @@ export const QUOTA_DESCRIPTION =
   "Show your remaining Gemini quota on Google AI Pro (weekly and 5-hour windows, from agy /usage, which spends no quota) plus today's bridge runs and tokens. Check it before a batch of deep research; a used-up weekly limit can lock Gemini out for days.";
 
 export function formatQuota(buckets: QuotaBucket[], totals: ReturnType<typeof todayTotals>, account?: string): string {
-  const rows = buckets.map((b) => `| ${b.group} | ${b.window} | ${(b.remaining_fraction * 100).toFixed(1)}% | ${new Date(b.reset_time).toLocaleString('en-GB')} |`);
+  const rows = buckets.map((b) => {
+    const left = b.remaining_fraction === undefined ? 'unknown' : `${(b.remaining_fraction * 100).toFixed(1)}%`;
+    return `| ${b.group} | ${b.window} | ${left} | ${b.reset_time ? new Date(b.reset_time).toLocaleString('en-GB') : '—'} |`;
+  });
   const tools = Object.entries(totals.byTool).map(([tool, t]) => `- ${tool}: ${t.runs} run(s), ${t.tokens.toLocaleString('en-GB')} tokens`);
   return [
     '| Group | Window | Remaining | Resets |',

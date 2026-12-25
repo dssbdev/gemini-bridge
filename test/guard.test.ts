@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TEMPLATES_DIR, createWorkspace, type AllowedTool, type Workspace } from '../src/workspace.js';
 import { makeTestEnv, type TestEnv } from './helpers/env.js';
 
-/** Tool names agy 1.2.16 reports in init.tools; agent files may only list these. */
-const AGY_TOOLS = ['search_web', 'read_url_content', 'view_file', 'generate_image', 'run_command', 'write_to_file', 'manage_task'];
+/** The tools agy 1.6.4 gives the bridge's agents; it refuses to start an agent that lists an unknown name. */
+const AGY_TOOLS = ['search_web', 'read_file', 'generate_image'];
 
 let t: TestEnv;
 beforeEach(() => {
@@ -27,26 +27,20 @@ describe('guard hook', () => {
   const ws = (allow: AllowedTool[]) => createWorkspace(t.cfg, 'g-20261004-120000-abcdef', allow);
 
   it('explicitly allows allowlisted tools and denies everything else', () => {
-    const w = ws(['search_web', 'read_url_content', 'view_file']);
+    const w = ws(['search_web', 'read_file']);
     expect(guard(w, 'PreToolUse', payload(w, 'search_web', { query: 'q' }))).toEqual({ decision: 'allow' });
-    for (const name of ['run_command', 'write_to_file', 'manage_task', 'generate_image', '']) {
+    for (const name of ['run_command', 'write_file', 'manage_task', 'generate_image', 'view_file', 'read_url_content', '']) {
       expect(guard(w, 'PreToolUse', payload(w, name))).toEqual({ decision: 'deny', reason: 'not allowlisted' });
     }
   });
 
-  it('limits view_file to the workspace and the artifact dir', () => {
-    const w = ws(['view_file']);
-    expect(guard(w, 'PreToolUse', payload(w, 'view_file', { AbsolutePath: join(w.dir, 'inputs', 'a.pdf') }))).toEqual({ decision: 'allow' });
-    expect(guard(w, 'PreToolUse', payload(w, 'view_file', { AbsolutePath: 'C:\\Users\\x\\.gemini\\antigravity-cli\\brain\\c\\.system_generated\\steps\\4\\content.md' }))).toEqual({ decision: 'allow' });
-    for (const p of ['C:\\Windows\\win.ini', 'C:\\Users\\you\\Documents\\Work\\x.ts', join(w.dir, '..', 'other', 'x'), '']) {
-      expect(guard(w, 'PreToolUse', payload(w, 'view_file', { AbsolutePath: p })).decision, p).toBe('deny');
+  it('limits read_file to the workspace and the artifact dir', () => {
+    const w = ws(['read_file']);
+    expect(guard(w, 'PreToolUse', payload(w, 'read_file', { Path: join(w.dir, 'inputs', 'a.pdf') }))).toEqual({ decision: 'allow' });
+    expect(guard(w, 'PreToolUse', payload(w, 'read_file', { Path: 'C:\\Users\\x\\.gemini\\antigravity-cli\\brain\\c\\.system_generated\\steps\\4\\content.md' }))).toEqual({ decision: 'allow' });
+    for (const p of ['C:\\Windows\\win.ini', 'C:\\Users\\you\\Documents\\Work\\x.ts', join(w.dir, '..', 'other', 'x'), 'https://example.com', '']) {
+      expect(guard(w, 'PreToolUse', payload(w, 'read_file', { Path: p })).decision, p).toBe('deny');
     }
-  });
-
-  it('only lets read_url_content fetch http(s)', () => {
-    const w = ws(['read_url_content']);
-    expect(guard(w, 'PreToolUse', payload(w, 'read_url_content', { Url: 'https://example.com' })).decision).toBe('allow');
-    expect(guard(w, 'PreToolUse', payload(w, 'read_url_content', { Url: 'file:///C:/secret.txt' })).decision).toBe('deny');
   });
 
   it('denies when it cannot read the payload or the allowlist', () => {
@@ -89,7 +83,6 @@ describe('templates', () => {
       expect(tools, f).toBeDefined();
       for (const tool of tools!) {
         expect(AGY_TOOLS, `${f}: ${tool}`).toContain(tool);
-        expect(['run_command', 'write_to_file', 'manage_task'], `${f}: ${tool}`).not.toContain(tool);
       }
     }
   });

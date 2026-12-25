@@ -1,10 +1,10 @@
 // Bridge guard: agy runs this for PreToolUse, PreInvocation and Stop (see hooks.json; cwd is .agents/).
-// PreToolUse is deny-by-default against guard-allow.json, which the bridge writes per job. agy treats an
-// empty object as a deny, so allowed calls get an explicit {"decision":"allow"}; that does not bypass
-// agy's own permission checks. view_file is limited to the workspace and this run's artifact directory.
-// Every call is appended to guard.log; the bridge checks for a PreInvocation entry after each run.
+// PreToolUse is deny-by-default against guard-allow.json, which the bridge writes per job. An "allow" does
+// not bypass agy's own permission checks. read_file is limited to the workspace and this run's artifact
+// directory. If this script crashes, agy lets the call through (since 1.5.25), so every decision is appended
+// to guard.log and the bridge discards a run with a tool call that has no "allow" there.
 import { appendFileSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -33,21 +33,12 @@ function decide(p) {
   const name = p.toolCall?.name ?? '';
   const args = p.toolCall?.args ?? {};
   if (!allow.has(name)) return { decision: 'deny', reason: 'not allowlisted' };
-  if (name === 'view_file') {
-    const file = typeof args.AbsolutePath === 'string' ? args.AbsolutePath : '';
+  if (name === 'read_file') {
+    const file = typeof args.Path === 'string' ? args.Path : '';
     const roots = [...(Array.isArray(p.workspacePaths) ? p.workspacePaths : []), p.artifactDirectoryPath].filter(
       (r) => typeof r === 'string' && r.length > 0,
     );
-    if (!file || !roots.some((r) => inside(file, r))) return { decision: 'deny', reason: 'path outside workspace' };
-  }
-  if (name === 'read_url_content') {
-    let url;
-    try {
-      url = new URL(String(args.Url ?? ''));
-    } catch {
-      return { decision: 'deny', reason: 'invalid url' };
-    }
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return { decision: 'deny', reason: 'only http(s) urls' };
+    if (!isAbsolute(file) || !roots.some((r) => inside(file, r))) return { decision: 'deny', reason: 'path outside workspace' };
   }
   return { decision: 'allow' };
 }

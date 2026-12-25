@@ -7,7 +7,7 @@ export interface Config {
   /** agy executable. Tests point this at node and put fake-agy.mjs in agyPrefixArgs. */
   agyBin: string;
   agyPrefixArgs: string[];
-  /** agy's app data dir: settings.json, brain/<conversation_id>/ transcripts and artifacts. */
+  /** agy's app data dir: brain/<conversation_id>/ transcripts and artifacts. */
   agyAppDir: string;
   /** The Google account agy must be signed in with. Empty: not checked. */
   agyAccount: string;
@@ -76,9 +76,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     vaultDir: (env.VAULT_DIR ?? '').trim(),
     researchSubdir: env.RESEARCH_SUBDIR || DEFAULT_RESEARCH_SUBDIR,
     imageDir: env.IMAGE_DIR || join(home, 'Pictures', 'gemini-bridge'),
-    modelFlash: env.MODEL_FLASH || 'gemini-3.8-flash-medium',
-    modelFlashDeep: env.MODEL_FLASH_DEEP || 'gemini-3.8-flash-high',
-    modelPro: env.MODEL_PRO || 'gemini-3.1-pro-high',
+    modelFlash: env.MODEL_FLASH || 'gemini-4-hydrogen-medium',
+    modelFlashDeep: env.MODEL_FLASH_DEEP || 'gemini-4-hydrogen-high',
+    modelPro: env.MODEL_PRO || 'gemini-4-neon-high',
     syncBudgetMs: num(env.SYNC_BUDGET_MS, 150_000),
     killGraceMs: 60_000,
     agentCanaryMaxTokens: 8_000,

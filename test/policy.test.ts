@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
-import { PolicyError, assertAllowedPath, assertNoBlockedPathInText, assertReadableUrl } from '../src/policy.js';
+import { PolicyError, assertAllowedPath, assertNoBlockedPathInText } from '../src/policy.js';
 import { checkInputFile } from '../src/workspace.js';
 import { makeTestEnv, type TestEnv } from './helpers/env.js';
 
@@ -46,13 +46,5 @@ describe('personal-content rule', () => {
     writeFileSync(big, Buffer.alloc(2048));
     expect(() => checkInputFile({ ...t.cfg, maxInputBytes: 1024 }, big)).toThrow(/limit is/);
     expect(checkInputFile(t.cfg, big)).toBe(big);
-  });
-
-  it('only reads http(s) urls and refuses YouTube', () => {
-    expect(assertReadableUrl('https://example.com/a').hostname).toBe('example.com');
-    expect(() => assertReadableUrl('file:///C:/Users/you/x.pdf')).toThrow(/http/);
-    expect(() => assertReadableUrl('https://www.youtube.com/watch?v=jNQXAC9IVRw')).toThrow(/YouTube/);
-    expect(() => assertReadableUrl('https://youtu.be/abc')).toThrow(/YouTube/);
-    expect(() => assertReadableUrl('not a url')).toThrow(/valid URL/);
   });
 });

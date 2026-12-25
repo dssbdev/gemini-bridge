@@ -16,7 +16,7 @@ export const VERSION = (JSON.parse(readFileSync(new URL('../package.json', impor
 export function instructions(cfg: Config): string {
   return [
     'Delegates work to Gemini on your Google AI Pro subscription through the official Antigravity CLI. No API key, no billing; it shares one quota (check gemini_quota).',
-    'Use gemini_research for web research and current information, gemini_read for PDFs, audio, video, images or a web page, gemini_image for images, gemini_ask for a second opinion.',
+    'Use gemini_research for web research and current information, gemini_read for local files (PDFs, audio, video, images), gemini_image for images, gemini_ask for a second opinion.',
     'Gemini cannot see this conversation: pass all context in the arguments. Calls that run long return a job id; poll gemini_job.',
     cfg.contentRule,
     ...(cfg.blockedDirs.length ? [`Nothing from ${cfg.blockedDirs.join(' or ')}.`] : []),

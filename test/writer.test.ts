@@ -13,8 +13,8 @@ afterEach(() => t.cleanup());
 const doc = (over: Partial<ResearchDoc> = {}): ResearchDoc => ({
   title: 'Garmin Forerunner 970 vs 570: "which"?',
   report: '## Summary\n\nShort.\n\n## Details\n\nText [g](https://garmin.com/x).\n\n## Sources\n\n- https://garmin.com/x',
-  sources: { read: [{ requested: 'https://garmin.com/x', url: 'https://garmin.com/x', via: 'direct', stepIndex: 4 }], queries: ['garmin 970'], cited: ['https://garmin.com/x'], unverified: [] },
-  model: 'gemini-3.8-flash-high',
+  sources: { found: [{ label: 'garmin.com', url: 'https://garmin.com/x' }], queries: ['garmin 970'], cited: ['https://garmin.com/x'], unverified: [] },
+  model: 'gemini-4-hydrogen-high',
   date: '2026-10-04',
   durationSeconds: 80.4,
   usage: { input_tokens: 100, output_tokens: 20, thinking_tokens: 5, cache_read_tokens: 0, total_tokens: 120 },
@@ -35,12 +35,12 @@ describe('slugify', () => {
 describe('research notes', () => {
   it('renders the vault frontmatter and sections', () => {
     const md = renderResearch(doc());
-    expect(md).toMatch(/^---\ntitle: "Garmin Forerunner 970 vs 570: \\"which\\"\?"\ntype: research\nstatus: inbox\ntags: \[\]\ncreated: 2026-10-04\nsource: "Gemini via agy bridge \(gemini-3\.8-flash-high, 2026-10-04\), prompt by Claude"\ndistributed: false\nconnected-to: \[\]\n---\n\n# Garmin/);
-    expect(md).toContain('## Sources read\n\n- https://garmin.com/x');
+    expect(md).toMatch(/^---\ntitle: "Garmin Forerunner 970 vs 570: \\"which\\"\?"\ntype: research\nstatus: inbox\ntags: \[\]\ncreated: 2026-10-04\nsource: "Gemini via agy bridge \(gemini-4-hydrogen-high, 2026-10-04\), prompt by Claude"\ndistributed: false\nconnected-to: \[\]\n---\n\n# Garmin/);
+    expect(md).toMatch(/## Search results used\n\n_From Google.+_\n\n- \[garmin\.com\]\(https:\/\/garmin\.com\/x\)/);
     expect(md).toContain('## Search queries\n\n- garmin 970');
     expect(md).toContain('- conversation_id: conv-1');
     // The model's own Sources list is replaced by the tool-event list.
-    expect(md.match(/## Sources/g)).toHaveLength(1);
+    expect(md).not.toMatch(/## Sources/);
   });
 
   it('strips only a trailing Sources section', () => {

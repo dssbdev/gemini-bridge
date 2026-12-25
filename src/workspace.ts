@@ -7,7 +7,7 @@ import { PolicyError, assertAllowedPath } from './policy.js';
 export type AgentName = 'researcher' | 'reader' | 'imager' | 'asker';
 
 /** Tools agy may run per job. The guard denies everything else, including agy's always-injected manage_task. */
-export type AllowedTool = 'search_web' | 'read_url_content' | 'view_file' | 'generate_image';
+export type AllowedTool = 'search_web' | 'read_file' | 'generate_image';
 
 export interface Workspace {
   dir: string;
@@ -51,7 +51,7 @@ export function checkInputFile(cfg: Config, source: string): string {
   return path;
 }
 
-/** Copies a local input into the workspace so view_file never needs to leave it. */
+/** Copies a local input into the workspace so read_file never needs to leave it. */
 export function copyInput(cfg: Config, ws: Workspace, source: string): string {
   const path = checkInputFile(cfg, source);
   mkdirSync(ws.inputsDir, { recursive: true });

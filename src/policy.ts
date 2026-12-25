@@ -36,20 +36,3 @@ export function assertNoBlockedPathInText(text: string, blockedDirs: string[]): 
     }
   }
 }
-
-const YOUTUBE = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i;
-
-/** Only http(s). YouTube is refused up front: agy gets a bot-check page and burns ~90k tokens finding out. */
-export function assertReadableUrl(raw: string): URL {
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    throw new PolicyError(`Not a valid URL: ${raw}`);
-  }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new PolicyError(`Only http(s) URLs are supported: ${raw}`);
-  if (YOUTUBE.test(url.hostname)) {
-    throw new PolicyError('YouTube is out of scope: agy only gets a "Sign in to confirm you\'re not a bot" page, not the video.');
-  }
-  return url;
-}

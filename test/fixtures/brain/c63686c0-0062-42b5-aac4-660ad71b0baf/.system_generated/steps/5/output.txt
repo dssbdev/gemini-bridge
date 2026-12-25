@@ -1,0 +1,25 @@
+The search for "site:nodejs.org/en/about/previous-releases "22" "24" "26" LTS "End-of-life"" returned the following summary:
+Based on the official Node.js release schedule and maintenance tracking pages, the status, timelines, and End-of-Life (EOL) dates for Node.js 22, 24, and 26 are as follows:
+
+* **Node.js 22 (Jod)**[1]
+  * **Release Date:** April 24, 2024[1]
+  * **Status:** Maintenance LTS[2]
+  * **End-of-Life (EOL):** April 30, 2027[2]
+
+* **Node.js 24 (Krypton)**[1]
+  * **Release Date:** May 6, 2025[1]
+  * **Status:** Maintenance LTS *(Transitioned to Maintenance in October 2026)*[3][2]
+  * **End-of-Life (EOL):** April 30, 2028[2]
+
+* **Node.js 26 (Lithium)**[1]
+  * **Release Date:** May 5, 2026[1]
+  * **Status:** Active LTS *(Promoted to LTS in October 2026)*[3][2]
+  * **End-of-Life (EOL):** April 30, 2029[4][2]
+
+Sources:
+[1] [nodejs.org](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFZAaNcBMw7NKUeZKE_zo88jipha6Rtk0Eo3ufLDnaPwlDlDxuLJ20gA6n9Uvw7tKLgeU16PCMGAFJ40FC8zRsiZZnLya9-0Ck_K0hsKj7z6g-JNyeYYSADPIVaMu9VEc7kIcs=)
+[2] [cognision.eu](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHKhm9HPaOp7i_4MzPzXF5SHh4rq-3V6KiYPUTeA0yfUHymteGjjqe1BuhZ_EEwDt6UqaTmgodANrHDaCAD4hYGw0RkypSdIH8630vtvRFh2I3CQHh-dyucAtbdsXObW9XiR-bj4XLfGoBLOA==)
+[3] [herodevs.com](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFgb0P1YCKrBqJspT14hzldYbH-Jf7VdCedOpAL1V8gOJ8Vb2JNn_AwNvq82WBRY_YC5nKeeUV5zZ3WZwD39QlrRB9nNccO_2bQksF6v_svn50GRdobNVT94A7gd23xoYI6r4jBPml9a9voYccEcjIq_ZZeToFfs83cU32UXMkYOaYN9Bjc2bqiizE=)
+[4] [nodejs.org](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFf49FsVdIoH2KIiI-J0RcLBTMmsW91VsBnt2dXX6z6R94Gc939sZIxe68h17kz8YmAYmpyu_myCya6mBnuj_VdNwzbM_aJA9VDKQqApeByWucefr4HxIGBBa1-j2ms7MBVXOZ9yogBnlVCacCwHAODDEp5ivXkZLbuJ_RAqoZba9MKpA==)
+
+Note: Source URLs are HTTP redirects; check where they resolve if you need the direct link.

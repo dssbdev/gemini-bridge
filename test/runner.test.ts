@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { childEnv } from '../src/config.js';
@@ -19,7 +19,7 @@ function run(mode: string, opts: { prompt?: string; printTimeoutSec?: number; en
   process.env.FAKE_AGY_MODE = mode;
   if (opts.env) opts.env.FAKE_AGY_MODE = mode;
   const ws = createWorkspace(t.cfg, `g-20261004-120000-${Math.random().toString(16).slice(2, 8)}`, ['search_web']);
-  return runAgy(t.cfg, { agent: 'researcher', model: 'gemini-3.8-flash-medium', prompt: opts.prompt ?? 'Reply OK', printTimeoutSec: opts.printTimeoutSec ?? 60, workspace: ws, env: opts.env });
+  return runAgy(t.cfg, { agent: 'researcher', model: 'gemini-4-hydrogen-medium', prompt: opts.prompt ?? 'Reply OK', printTimeoutSec: opts.printTimeoutSec ?? 60, workspace: ws, env: opts.env });
 }
 
 describe('parsing', () => {
@@ -43,10 +43,10 @@ describe('parsing', () => {
     s.end();
     const tools = s.toolEvents();
     expect(s.result?.status).toBe('SUCCESS');
-    expect(s.conversationId).toBe('ad95ff20-4d68-4f63-9526-c5b29b0939e3');
-    expect(tools.map((e) => e.name).filter((n) => n !== 'view_file')).toEqual(['search_web', 'read_url_content', 'search_web', 'read_url_content', 'read_url_content']);
+    expect(s.conversationId).toBe('c63686c0-0062-42b5-aac4-660ad71b0baf');
+    expect(tools.map((e) => e.name)).toEqual(['search_web', 'search_web', 'search_web', 'search_web']);
     expect(tools.every((e) => e.state === 'DONE')).toBe(true);
-    expect(tools[0]!.params).toEqual({ query: 'Garmin Forerunner 970 Forerunner 570' });
+    expect(tools[0]!.params).toEqual({ query: 'Node.js release schedule LTS end of life 2026' });
   });
 
   it('reads the signed-in account from both agy log formats', () => {
@@ -87,11 +87,17 @@ describe('runAgy against fake-agy', () => {
     expect(args).not.toContain('--dangerously-skip-permissions');
   });
 
-  it('turns telemetry off and adds the read_url rule before spawning', async () => {
+  it('sets the mode and deny rules for the run only, leaving agy\'s settings.json alone', async () => {
+    const argLog = join(t.root, 'args.jsonl');
+    process.env.FAKE_AGY_ARGLOG = argLog;
     await run('ok');
-    const settings = JSON.parse(readFileSync(join(t.cfg.agyAppDir, 'settings.json'), 'utf8'));
-    expect(settings.enableTelemetry).toBe(false);
-    expect(settings.permissions.allow).toContain('read_url(*)');
+    delete process.env.FAKE_AGY_ARGLOG;
+    const args: string[] = JSON.parse(readFileSync(argLog, 'utf8').trim()).args;
+    const settings = JSON.parse(args[args.indexOf('--settings') + 1]!);
+    expect(settings.agentMode).toBe('');
+    expect(settings.permissions.deny).toEqual(['command(*)', 'write_file(*)', ...t.cfg.blockedDirs.map((d) => `read_file(${d})`)]);
+    expect(settings.permissions.deny).toContain(`read_file(${join(t.root, 'Documents', 'Work')})`);
+    expect(existsSync(join(t.cfg.agyAppDir, 'settings.json'))).toBe(false);
   });
 
   it('falls back to the transcript when the response is empty', async () => {
@@ -117,7 +123,7 @@ describe('runAgy against fake-agy', () => {
     expect(r.error).toMatch(/invalid model selection/);
   });
 
-  it('treats a print-timeout SUCCESS with empty output as a timeout', async () => {
+  it('reports a print timeout as a timeout, not as a plain error', async () => {
     const r = await run('timeout');
     expect(r.status).toBe('timeout');
     expect(r.ok).toBe(false);
@@ -126,7 +132,7 @@ describe('runAgy against fake-agy', () => {
   it('reports soft-denied runs', async () => {
     const r = await run('denied');
     expect(r.status).toBe('denied');
-    expect(r.deniedActions).toEqual([{ action: 'read_url', display_name: 'ReadUrlContent' }]);
+    expect(r.deniedActions).toEqual([{ action: 'command', display_name: 'Bash' }]);
   });
 
   it('kills a run whose agent did not load (token canary)', async () => {
@@ -141,6 +147,14 @@ describe('runAgy against fake-agy', () => {
     expect(r.ok).toBe(false);
   });
 
+  it('discards a result when a tool call got past a crashed guard', async () => {
+    const r = await run('unguarded');
+    expect(r.status).toBe('guard_missing');
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/did not check run_command/);
+    expect(r.response).toBe('');
+  });
+
   it('discards a run that agy logged under another account than AGY_ACCOUNT', async () => {
     t.cfg.agyAccount = 'me@example.com';
     process.env.FAKE_AGY_ACCOUNT = 'work@example.org';
@@ -148,6 +162,7 @@ describe('runAgy against fake-agy', () => {
     expect(r.status).toBe('wrong_account');
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/signed in as work@example\.org, not me@example\.com \(AGY_ACCOUNT\)/);
+    expect(r.response).toBe('');
     process.env.FAKE_AGY_ACCOUNT = 'ME@example.com';
     expect((await run('ok')).status).toBe('ok');
     // agy doesn't log its sign-in on every run; with no line there is nothing to compare.
@@ -179,8 +194,10 @@ describe('runAgy against fake-agy', () => {
 
   it('reads quota from /usage', async () => {
     const { buckets } = await runUsage(t.cfg, t.root);
-    expect(buckets.find((b) => b.id === 'gemini-weekly')?.remaining_fraction).toBeCloseTo(0.99991, 4);
+    expect(buckets.find((b) => b.id === 'gemini-weekly')?.remaining_fraction).toBeCloseTo(0.99429, 4);
     expect(buckets).toHaveLength(4);
+    // agy leaves the reset time out for a window that hasn't been used.
+    expect(buckets.find((b) => b.id === '3p-weekly')?.reset_time).toBeUndefined();
   });
 });
 

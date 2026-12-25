@@ -36,9 +36,12 @@ describe('extractSummary', () => {
 });
 
 describe('research prompts and titles', () => {
-  it('asks deep runs for a summary section and quick runs for at most three pages', () => {
+  it('asks deep runs for a summary section, and both depths for links from the search results', () => {
     expect(researchPrompt('q', 'deep')).toMatch(/Start with "## Summary"/);
-    expect(researchPrompt('q', 'quick')).toMatch(/no more than three pages/);
+    for (const depth of ['quick', 'deep'] as const) {
+      expect(researchPrompt('q', depth)).toMatch(/cannot open pages/);
+      expect(researchPrompt('q', depth)).toMatch(/cite a source link the search returned/);
+    }
   });
 
   it('derives a title from the question', () => {

@@ -64,29 +64,33 @@ describe('tool registration', () => {
 describe('gemini_research', () => {
   it('answers inline with sources taken from tool events, and logs the run', async () => {
     process.env.FAKE_AGY_MODE = 'research';
-    const r = await call('gemini_research', { question: 'Forerunner 970 vs 570?' });
+    const r = await call('gemini_research', { question: 'Which Node.js LTS lines are supported?' });
     expect(r.isError).toBe(false);
-    expect(r.text).toContain('## Sources read');
-    expect(r.text).toContain('- https://www.dcrainmaker.com/2025/05/garmin-forerunner-everything.html (via Google search redirect)');
-    expect(r.text).toContain('## Search queries\n\n- Garmin Forerunner 970 Forerunner 570');
+    expect(r.text).toContain('## Search results used');
+    // The answer cites the links itself, so the list below it only names the sites.
+    expect(r.text.split('## Search results used')[1]).toMatch(/nodejs\.org/);
+    expect(r.text.split('## Search results used')[1]).not.toContain('https://');
+    expect(r.text).toContain('## Search queries\n\n- Node.js release schedule LTS end of life 2026');
     const log = readFileSync(runLogPath(t.cfg), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
     expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ tool: 'gemini_research', agent: 'researcher', model: 'gemini-3.8-flash-medium', status: 'ok', conversation_id: 'ad95ff20-4d68-4f63-9526-c5b29b0939e3' });
+    expect(log[0]).toMatchObject({ tool: 'gemini_research', agent: 'researcher', model: 'gemini-4-hydrogen-medium', status: 'ok', conversation_id: 'c63686c0-0062-42b5-aac4-660ad71b0baf' });
     // The workspace is deleted after success.
     expect(readdirSync(join(t.cfg.bridgeHome, 'work'))).toEqual([]);
   });
 
   it('deep research saves to the vault and returns path, summary and sources', async () => {
     process.env.FAKE_AGY_MODE = 'research';
-    const r = await call('gemini_research', { question: 'Forerunner 970 vs 570?', depth: 'deep', title: 'Forerunner 970 vs 570' });
-    const path = join(t.cfg.vaultDir, t.cfg.researchSubdir, 'forerunner-970-vs-570-agy.md');
+    const r = await call('gemini_research', { question: 'Which Node.js LTS lines are supported?', depth: 'deep', title: 'Node LTS lines' });
+    const path = join(t.cfg.vaultDir, t.cfg.researchSubdir, 'node-lts-lines-agy.md');
     expect(r.text).toContain(`Saved to ${path}`);
     // The fixture report has no Summary heading, so the opening text stands in for it.
-    expect(r.text).toMatch(/## Summary\n\nThe key differences between the Garmin Forerunner 970/);
+    expect(r.text).toMatch(/## Summary\n\nAs of December 2026, there are three supported/);
     const note = readFileSync(path, 'utf8');
-    expect(note).toMatch(/^---\ntitle: "Forerunner 970 vs 570"\ntype: research\nstatus: inbox/);
-    expect(note).toContain('source: "Gemini via agy bridge (gemini-3.8-flash-high,');
+    expect(note).toMatch(/^---\ntitle: "Node LTS lines"\ntype: research\nstatus: inbox/);
+    expect(note).toContain('source: "Gemini via agy bridge (gemini-4-hydrogen-high,');
     expect(note).toContain('## Run');
+    expect(note).toMatch(/- \[nodejs\.org\]\(https:/);
+    expect(r.text).toMatch(/no pages opened\) from: .*nodejs\.org/);
   });
 
   it('without VAULT_DIR, deep research answers inline and save "vault" is refused', async () => {
@@ -94,15 +98,15 @@ describe('gemini_research', () => {
     await connect({ vaultDir: '' });
     const { tools } = await client.listTools();
     expect(tools.find((x) => x.name === 'gemini_research')!.description).toContain('returns it inline (no vault is configured');
-    const refused = await call('gemini_research', { question: 'Forerunner 970 vs 570?', save: 'vault' });
+    const refused = await call('gemini_research', { question: 'Which Node.js LTS lines are supported?', save: 'vault' });
     expect(refused.isError).toBe(true);
     expect(refused.text).toMatch(/VAULT_DIR is not set/);
     expect(existsSync(runLogPath(t.cfg))).toBe(false);
     process.env.FAKE_AGY_MODE = 'research';
-    const r = await call('gemini_research', { question: 'Forerunner 970 vs 570?', depth: 'deep' });
+    const r = await call('gemini_research', { question: 'Which Node.js LTS lines are supported?', depth: 'deep' });
     expect(r.isError).toBe(false);
     expect(r.text).not.toContain('Saved to');
-    expect(r.text).toContain('## Sources read');
+    expect(r.text).toContain('## Search results used');
   });
 
   it('hands off to a background job past the sync budget; gemini_job returns the result later', async () => {
@@ -116,11 +120,11 @@ describe('gemini_research', () => {
     expect(id).toBeDefined();
     expect((await call('gemini_job', { job_id: id })).text).toMatch(/is (running|queued)/);
     let final = '';
-    for (let i = 0; i < 40 && !final.includes('## Sources read'); i++) {
+    for (let i = 0; i < 40 && !final.includes('## Search results used'); i++) {
       await new Promise((r) => setTimeout(r, 250));
       final = (await call('gemini_job', { job_id: id })).text;
     }
-    expect(final).toContain('## Sources read');
+    expect(final).toContain('## Search results used');
   });
 
   it('turns an agy failure into a failed job with the reason', async () => {
@@ -145,23 +149,34 @@ describe('gemini_read', () => {
     const file = join(t.root, 'notes.pdf');
     writeFileSync(file, '%PDF-1.4 test');
     const argLog = join(t.root, 'args.jsonl');
-    process.env.FAKE_AGY_MODE = 'echo';
+    process.env.FAKE_AGY_MODE = 'read';
     process.env.FAKE_AGY_ARGLOG = argLog;
     const r = await call('gemini_read', { path: file, question: 'What is the secret code?' });
     delete process.env.FAKE_AGY_ARGLOG;
-    expect(r.text).toMatch(/ECHO:Open the file .*inputs\\notes\.pdf with view_file/);
+    expect(r.isError).toBe(false);
+    expect(r.text).toContain('marmalade');
     expect(r.text).toContain(`Read: ${file}`);
     const { args } = JSON.parse(readFileSync(argLog, 'utf8').trim());
     expect(args[args.indexOf('--agent') + 1]).toBe('reader');
+    expect(args[args.indexOf('-p') + 1]).toMatch(/^Open the file .*inputs\\notes\.pdf with read_file/);
   });
 
-  it('refuses Work paths, YouTube and ambiguous input', async () => {
+  it('fails when Gemini never opened the file, whatever it answered', async () => {
+    const file = join(t.root, 'notes.pdf');
+    writeFileSync(file, '%PDF-1.4 test');
+    process.env.FAKE_AGY_MODE = 'readrefused';
+    const r = await call('gemini_read', { path: file, question: 'What is the secret code?' });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/never opened the file .*Gemini said: I cannot open/);
+  });
+
+  it('refuses Work paths, URLs and a missing path', async () => {
     const work = join(t.root, 'Documents', 'Work');
     mkdirSync(work, { recursive: true });
     writeFileSync(join(work, 'cv.pdf'), 'x');
     expect((await call('gemini_read', { path: join(work, 'cv.pdf'), question: 'summarise' })).text).toMatch(/Refused/);
-    expect((await call('gemini_read', { url: 'https://www.youtube.com/watch?v=jNQXAC9IVRw', question: 'what happens?' })).text).toMatch(/YouTube is out of scope/);
-    expect((await call('gemini_read', { question: 'which?' })).text).toMatch(/exactly one/);
+    expect((await call('gemini_read', { url: 'https://example.com/page', question: 'what happens?' })).text).toMatch(/no tool for opening web pages/);
+    expect((await call('gemini_read', { question: 'which?' })).text).toMatch(/absolute `path`/);
   });
 });
 
@@ -202,7 +217,8 @@ describe('gemini_ask, gemini_quota, gemini_job', () => {
     process.env.FAKE_AGY_MODE = 'echo';
     await call('gemini_ask', { prompt: 'hi' });
     const r = await call('gemini_quota');
-    expect(r.text).toMatch(/\| Gemini Models \| weekly \| 100\.0% \|/);
+    expect(r.text).toMatch(/\| Gemini Models \| weekly \| 99\.4% \|/);
+    expect(r.text).toContain('| Claude and GPT models | weekly | 100.0% | — |');
     expect(r.text).toMatch(/Bridge runs today: 1 \(0 failed\), 3,040 tokens\./);
     expect(r.text).not.toContain('signed in as');
   });

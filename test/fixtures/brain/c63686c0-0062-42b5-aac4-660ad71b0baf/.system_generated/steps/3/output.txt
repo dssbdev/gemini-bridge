@@ -1,0 +1,35 @@
+The search for ""Node.js" LTS release schedule "End-of-life" 2026 2027 2028 2029" returned the following summary:
+The Node.js release and Long-Term Support (LTS) schedule covers End-of-Life (EOL) dates for versions active or scheduled across the years **2026, 2027, 2028, and 2029**. 
+
+Node.js underwent a major shift in its release model starting with **Node.js 27** (moving from two major releases a year down to one yearly release, and making *every* release line LTS-eligible)[1]. Versions up to Node.js 26 follow the classic even/odd bi-annual schedule[1].
+
+---
+
+### Node.js LTS & End-of-Life Timeline (2026–2029)
+
+| Version | Status / Transition History | End-of-Life (EOL) Date |
+| :--- | :--- | :--- |
+| **Node.js 20** (*Iron*) | Reached End-of-Life[2] | **April 30, 2026**[2] |
+| **Node.js 22** (*Jod*) | Maintenance LTS[1] | **April 30, 2027**[1] |
+| **Node.js 24** (*Krypton*) | Maintenance LTS (EOL soon)[1] | **April 30, 2028**[1] |
+| **Node.js 26** (*Lithium*) | Active LTS (Last version under the old bi-annual model)[1][3] | **April 30, 2029**[1] |
+| **Node.js 27** | First release under the **new yearly model** (Alpha started Oct 2026, stable April 2027, LTS Oct 2027)[4][1] | **April 30, 2030**[3] |
+| **Node.js 28** | Yearly model (Alpha starts Oct 2027, stable April 2028, LTS Oct 2028)[3] | **April 30, 2031**[3] |
+| **Node.js 29** | Yearly model (Alpha starts Oct 2028, stable April 2029, LTS Oct 2029)[4][3] | **April 30, 2032**[4][3] |
+
+---
+
+### Key Takeaways for Upgrades (2026–2029)
+
+* **2026:** Node.js 20 dropped out of support on April 30, 2026[2]. Node.js 24 transitioned into Maintenance LTS, and Node.js 26 took over Active LTS[1].
+* **2027:** Node.js 22 reaches its final End-of-Life on **April 30, 2027**[1]. Meanwhile, Node.js 27 launches under the new yearly schedule format[4][1].
+* **2028:** Node.js 24 reaches its End-of-Life on **April 30, 2028**[1]. 
+* **2029:** Node.js 26 reaches its End-of-Life on **April 30, 2029**[1], concluding the lifecycle of the legacy bi-annual release lines[4].
+
+Sources:
+[1] [alskyline.com](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEuTmRN4xM0CLvWUSTMi2egDm5G7fJs91RdSVljSKg5BZ1273rZiP7QzqbWP6vcdAjV9dhrKmuyM0OBm_Yo2zLDP0h6g-FJB1bLmfd9gLaV3QNkbAskPwY4lFZrSX_mR2kI9Y1qCA_DHin_N7EnQ7olbW4UFAZksCc=)
+[2] [nodesource.com](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQErezVTS39zabH3v4aQQk4CndwGyvaot2hn9D9JcVUUnyRpVCBUO2qfM4YxsivfM2WsfS5CQKMqhGUjuYBtABNaVjto3YyMzqGr1zAXj7HCmsDYyf7dYjgSd2zJfBgR-OT3JS9Dbo8MTUtrlu3OWcUrSw2kUtc36RB7EpAHV8l2)
+[3] [nodejs.org](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQH4hJIuCUVBIkWjIBuru5HMkTDzejucfAJGp89DFKLjY3VoZCMVEI1H2vI1-1nBCKfS31xzVcVWBB0yxn5BdLbUL_CE50SHqE4CTm2qsPFIz16o-_latej9vzKIVzG1kSSYBzmWOXCRio8HY5LXrx9EMhTxM54z3V3UjCy-VNaxT_r_bA==)
+[4] [nodejs.org](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFDEc8HQ75dYQpxCY5ieHQvye4Ii4Z29yrEUp1Gv1HwMEI_KNbzrQzFrslYcq3TJBqDgqwrNN6b1BsArYIJdh70CHrcYHLRh-Htqp4G9UtLayGG2G47kxxi9nsQWgWsRWaMG_T9qNeW7vAko32Ek_tGDW4k9PMtspp-t1VLSCB8VyjL)
+
+Note: Source URLs are HTTP redirects; check where they resolve if you need the direct link.

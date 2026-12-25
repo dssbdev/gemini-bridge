@@ -25,7 +25,6 @@ const calls = {
   gemini_quota: {},
   gemini_ask: { prompt: 'In one sentence: why is the sky blue?' },
   gemini_read_file: ['gemini_read', { path: join(scratch, 'test.pdf'), question: 'What secret code does this PDF contain?' }],
-  gemini_read_url: ['gemini_read', { url: 'https://www.rfc-editor.org/rfc/rfc2324.txt', question: 'Who wrote this RFC, what protocol does it define, and what does error 418 mean?' }],
   gemini_image: { prompt: 'A flat red circle centred on a plain white background', filename: 'smoke red circle' },
   gemini_research: { question: 'What are the currently supported LTS release lines of Node.js and the end-of-life date of each?', depth: 'quick' },
   gemini_research_deep: [

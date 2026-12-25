@@ -2,6 +2,32 @@
 
 What was decided, what was rejected, and what could not be verified. Newest first. [SPEC.md](../SPEC.md) is the original build spec, [SPIKE.md](../SPIKE.md) the Phase 0 findings and their v1.0 addendum.
 
+## 2026-12-25: agy 1.6.4, v1.1
+
+### Done
+
+- **File reading works again.** agy renamed `view_file` to `read_file`, so v1.0's guard denied every read. A read that never opened its file now fails instead of counting as done.
+- **URLs are refused, and research says it rests on search summaries.** agy no longer gives any agent a tool for opening pages. Links the model cites are checked against the links the searches returned.
+- **Two backstops restored.** agy now runs headless jobs in Auto mode and lets a call through when a hook crashes. Every run passes its own deny rules (`--settings`), and a run with a tool call the guard didn't check is discarded.
+- **"Discarded" now means it.** A run that failed the guard or account check used to return its text as "partial output".
+- **The guard refuses relative paths.** It used to resolve them, and URLs, against its own folder and allow them.
+- **The bridge no longer writes agy's `settings.json`.** Neither the `read_url(*)` rule nor `enableTelemetry` does anything for it now.
+- **Defaults moved to Gemini 4 Hydrogen and Neon**, a print timeout is reported as `timeout`, `gemini_quota` copes with a missing reset time, and the dependencies are updated (`npm audit` is clean).
+- **Tests:** 78 pass in 9 files, with research, read, denied, timeout and quota recordings from 1.6.4.
+- **Live check** of every tool on 1.6.4; details in the SPIKE.md addendum.
+
+### Rejected
+
+| What | Why |
+|---|---|
+| The bridge downloads pages itself and hands them to Gemini as files | It would break the rule that the bridge makes no network calls of its own; left for the owner to decide |
+| Letting an agent fetch pages with `curl` through the shell tool | Gives up the read-only lock |
+| Removing the old `read_url(*)` rule from agy's `settings.json` | It's the user's file and may be wanted for interactive use; the README says it can go |
+
+### Open
+
+- Check `/config` → Enable Telemetry in an interactive agy session. The bridge can neither set nor read it.
+
 ## 2026-10-18: public release, v1.0
 
 ### Done

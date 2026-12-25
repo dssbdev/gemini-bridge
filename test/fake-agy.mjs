@@ -1,6 +1,6 @@
-// Stand-in for agy.exe in tests: replays envelopes and stream-json logs recorded in Phase 0.
+// Stand-in for agy.exe in tests: replays envelopes and stream-json logs recorded from real agy runs.
 // Run as `node fake-agy.mjs <agy args>`. Behaviour comes from the environment:
-//   FAKE_AGY_MODE    ok | research | image | empty | hang | error | timeout | denied | canary | noguard | env | echo
+//   FAKE_AGY_MODE    ok | research | read | readrefused | image | empty | hang | error | timeout | denied | unguarded | canary | noguard | env | echo
 //   FAKE_AGY_APPDIR  stands in for agy's app dir; brain/<conversation>/ artifacts are written there
 //   FAKE_AGY_SLOW_MS delay before answering (sync-budget tests)
 //   FAKE_AGY_ARGLOG  file that receives one JSON line with the args and stdin of each call
@@ -30,6 +30,18 @@ function guardLog() {
   const dir = join(process.cwd(), '.agents');
   if (mode === 'noguard' || !existsSync(dir)) return;
   appendFileSync(join(dir, 'guard.log'), JSON.stringify({ ts: new Date().toISOString(), event: 'PreInvocation', out: {}, payload: { fake: true } }) + '\n');
+}
+
+/** Replays a recorded stream; each tool call that finished gets the guard.log line the real guard would have written. */
+function replay(name, { guarded = true } = {}) {
+  guardLog();
+  const text = fixture(name);
+  for (const line of guarded ? text.split('\n').filter(Boolean) : []) {
+    const s = JSON.parse(line).step_update;
+    if (s?.step_type !== 'tool' || s.state !== 'DONE') continue;
+    appendFileSync(join(process.cwd(), '.agents', 'guard.log'), JSON.stringify({ event: 'PreToolUse', tool: s.tool_info.name, out: { decision: 'allow' } }) + '\n');
+  }
+  process.stdout.write(text);
 }
 
 function copyBrain(conversationId) {
@@ -88,12 +100,20 @@ async function main() {
       out(streamResult(cid, 'OK\n'));
       return 0;
     case 'research':
-      guardLog();
-      copyBrain('ad95ff20-4d68-4f63-9526-c5b29b0939e3');
-      process.stdout.write(fixture('stream-research.jsonl'));
+      copyBrain('c63686c0-0062-42b5-aac4-660ad71b0baf');
+      replay('stream-research.jsonl');
+      return 0;
+    case 'read':
+      replay('stream-read.jsonl');
+      return 0;
+    case 'readrefused':
+      replay('stream-read-refused.jsonl');
+      return 0;
+    case 'unguarded':
+      // Recorded with a guard script that crashed on PreToolUse: agy ran the shell command anyway.
+      replay('stream-unguarded.jsonl', { guarded: false });
       return 0;
     case 'image': {
-      guardLog();
       const imageCid = 'ac1162a1-09b4-4aac-8d93-91a1a5ba533e';
       const dir = copyBrain(imageCid);
       const image = join(dir, 'red_circle_graphic_1791134025507.jpg');
@@ -101,7 +121,7 @@ async function main() {
       // The recorded output names the real brain dir; point it at the stand-in.
       const step = join(dir, '.system_generated', 'steps', '6', 'output.txt');
       writeFileSync(step, readFileSync(step, 'utf8').replace(/saved at .+?\.jpg\./, `saved at ${image}.`));
-      process.stdout.write(fixture('stream-image.jsonl'));
+      replay('stream-image.jsonl');
       return 0;
     }
     case 'empty': {
@@ -132,12 +152,11 @@ async function main() {
     case 'timeout':
       guardLog();
       out(init);
-      out({ event: 'result', result: { conversation_id: cid, status: 'SUCCESS', response: '', duration_seconds: 0, num_turns: 1, usage: { input_tokens: 0, output_tokens: 0, thinking_tokens: 0, cache_read_tokens: 0, total_tokens: 0 } } });
+      out({ event: 'result', result: { conversation_id: cid, status: 'ERROR', response: '', error: 'print timeout after 4s with the turn still in progress; the response is partial', duration_seconds: 0, num_turns: 1, usage: { input_tokens: 0, output_tokens: 0, thinking_tokens: 0, cache_read_tokens: 0, total_tokens: 0 }, finished_reason: 'print_timeout' } });
       process.stderr.write(fixture('timeout.stderr.txt'));
-      return 0;
+      return 3;
     case 'denied':
-      guardLog();
-      process.stdout.write(fixture('stream-denied.jsonl'));
+      replay('stream-denied.jsonl');
       process.stderr.write(fixture('stream-denied.stderr.txt'));
       return 0;
     case 'canary':

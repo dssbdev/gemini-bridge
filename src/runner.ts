@@ -2,7 +2,6 @@ import { execFile, spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { childEnv, type Config } from './config.js';
-import { ensureAgySettings } from './settings.js';
 import type { AgentName, Workspace } from './workspace.js';
 
 export interface Usage {
@@ -24,6 +23,8 @@ export interface Envelope {
   status: string;
   response: string;
   error?: string;
+  /** Why a turn ended early: print_timeout, interrupted or error. Absent after a normal finish. */
+  finished_reason?: string;
   duration_seconds?: number;
   num_turns?: number;
   usage?: Usage;
@@ -205,6 +206,28 @@ export function guardRan(ws: Workspace): boolean {
   return readFileSync(ws.guardLog, 'utf8').split(/\r?\n/).some((l) => l.includes('"event":"PreInvocation"'));
 }
 
+/**
+ * Finished tool calls that guard.log has no "allow" for. agy lets a call through when the hook crashes or
+ * times out, so the log is the only proof that the guard checked it.
+ */
+export function unguardedTools(ws: Workspace, events: ToolEvent[]): string[] {
+  const allowed = new Map<string, number>();
+  for (const line of existsSync(ws.guardLog) ? readFileSync(ws.guardLog, 'utf8').split(/\r?\n/) : []) {
+    try {
+      const j = JSON.parse(line);
+      if (j.event === 'PreToolUse' && j.out?.decision === 'allow') allowed.set(j.tool, (allowed.get(j.tool) ?? 0) + 1);
+    } catch {}
+  }
+  const unguarded: string[] = [];
+  for (const e of events) {
+    if (e.state === 'ERROR') continue;
+    const left = allowed.get(e.name) ?? 0;
+    if (left > 0) allowed.set(e.name, left - 1);
+    else unguarded.push(e.name);
+  }
+  return unguarded;
+}
+
 export function killTree(pid: number): Promise<void> {
   return new Promise((resolve) => {
     if (process.platform === 'win32') execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, () => resolve());
@@ -217,6 +240,15 @@ export function killTree(pid: number): Promise<void> {
   });
 }
 
+/**
+ * Sent with --settings, which applies to this run only and is never saved. It is agy's own wall behind the
+ * guard hook: agy would otherwise run headless jobs in Auto mode, which executes shell commands unasked.
+ */
+export function runSettings(cfg: Config): string {
+  const deny = ['command(*)', 'write_file(*)', ...cfg.blockedDirs.map((d) => `read_file(${d})`)];
+  return JSON.stringify({ agentMode: '', permissions: { deny } });
+}
+
 function buildArgs(cfg: Config, spec: RunSpec, viaStdin: boolean): string[] {
   const common = [
     '--agent', spec.agent,
@@ -224,6 +256,7 @@ function buildArgs(cfg: Config, spec: RunSpec, viaStdin: boolean): string[] {
     '--output-format', 'stream-json',
     '--print-timeout', `${spec.printTimeoutSec}s`,
     '--disable-slash-commands',
+    '--settings', runSettings(cfg),
     '--log-file', join(spec.workspace.dir, 'agy.log'),
   ];
   // agy's -p consumes the next token, so in stdin mode it must be the empty `-p=`.
@@ -234,7 +267,6 @@ function buildArgs(cfg: Config, spec: RunSpec, viaStdin: boolean): string[] {
 
 /** Runs one agy turn in the job workspace and classifies the outcome. Never throws for agy failures. */
 export function runAgy(cfg: Config, spec: RunSpec): Promise<RunResult> {
-  ensureAgySettings(cfg.agyAppDir);
   const viaStdin = spec.prompt.length > MAX_ARGV_PROMPT_CHARS;
   const t0 = Date.now();
 
@@ -301,14 +333,17 @@ export function runAgy(cfg: Config, spec: RunSpec): Promise<RunResult> {
         return text ? { ...r, response: text, responseSource: 'transcript' } : r;
       };
 
+      // A run that broke a safety check hands back no text, so nothing from it can be used by mistake.
+      const discard = (r: RunResult, status: RunStatus, error: string): RunResult => ({ ...r, status, ok: false, response: '', responseSource: 'none', error: `${error} Result discarded.` });
+
       let result: RunResult;
       if (spawnError) result = fail('error', `Could not start agy (${cfg.agyBin}): ${spawnError.message}`);
       else if (canaryTripped) {
         result = fail('agent_mismatch', `agy did not load the "${spec.agent}" agent (first step used ${state.firstModelUsage?.input_tokens} input tokens, which looks like the default agent with every tool). Run killed.`);
       } else if (hardKilled) result = withTranscript(fail('timeout', `Hard timeout: killed after ${Math.round((Date.now() - t0) / 1000)} s.`));
       else if (!env) result = fail('error', `agy exited ${exitCode} without a result. ${stderr.trim().slice(-800)}`.trim());
+      else if (env.finished_reason === 'print_timeout' || PRINT_TIMEOUT_RE.test(stderr)) result = withTranscript(fail('timeout', `agy print-timeout (${spec.printTimeoutSec}s) hit with the turn in progress.`));
       else if (env.status !== 'SUCCESS') result = fail('error', env.error || `agy returned status ${env.status}`);
-      else if (PRINT_TIMEOUT_RE.test(stderr)) result = withTranscript(fail('timeout', `agy print-timeout (${spec.printTimeoutSec}s) hit with the turn in progress.`));
       else if (!base.response) {
         const recovered = withTranscript(base);
         if (recovered.response) result = recovered;
@@ -318,11 +353,15 @@ export function runAgy(cfg: Config, spec: RunSpec): Promise<RunResult> {
 
       // A guard that never ran means hooks.json failed to load, and agy fails open in that case.
       if (result.ok && (result.usage.total_tokens > 0 || result.toolEvents.length > 0) && !guardRan(spec.workspace)) {
-        result = { ...result, status: 'guard_missing', ok: false, error: 'The guard hook did not run (no PreInvocation in guard.log); result discarded.' };
+        result = discard(result, 'guard_missing', 'The guard hook did not run (no PreInvocation in guard.log).');
+      }
+      const unguarded = result.ok ? unguardedTools(spec.workspace, result.toolEvents) : [];
+      if (unguarded.length) {
+        result = discard(result, 'guard_missing', `The guard hook did not check ${unguarded.join(', ')}.`);
       }
       // Checked last: running on the wrong account matters more than how the run went.
       const other = accountMismatch(cfg, join(spec.workspace.dir, 'agy.log'));
-      if (other) result = { ...result, status: 'wrong_account', ok: false, error: `${wrongAccountError(cfg, other)} Result discarded.` };
+      if (other) result = discard(result, 'wrong_account', wrongAccountError(cfg, other));
       resolve(result);
     };
 
@@ -335,8 +374,9 @@ export interface QuotaBucket {
   group: string;
   id: string;
   window: string;
-  remaining_fraction: number;
-  reset_time: string;
+  /** agy leaves out what it doesn't know, and the reset time of a window that hasn't been used. */
+  remaining_fraction?: number;
+  reset_time?: string;
 }
 
 /**
@@ -344,7 +384,6 @@ export interface QuotaBucket {
  * (rewritten each call) tells which account the quota belongs to, when agy logs the sign-in.
  */
 export function runUsage(cfg: Config, cwd: string, env: NodeJS.ProcessEnv = process.env): Promise<{ buckets: QuotaBucket[]; raw: Envelope; account?: string }> {
-  ensureAgySettings(cfg.agyAppDir);
   const logFile = join(cwd, 'agy-usage.log');
   rmSync(logFile, { force: true });
   return new Promise((resolve, reject) => {

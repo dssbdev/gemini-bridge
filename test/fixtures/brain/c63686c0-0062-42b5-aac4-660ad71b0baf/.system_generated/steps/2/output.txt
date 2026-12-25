@@ -1,0 +1,20 @@
+The search for "Node.js release schedule LTS end of life 2026" returned the following summary:
+According to the official Node.js release schedule and EOL documentation on nodejs.org, the Node.js versions that reached **End-of-Life (EOL)** in **2026** are:
+
+* **Node.js 20 (Iron)** — Reached EOL on **April 30, 2026**[1][2]
+* **Node.js 25** — Reached EOL on **April 1, 2026**[1] *(Note: non-LTS/Current release line)*
+
+### Context on other major versions around 2026:
+* **Node.js 22:** Reaches EOL on April 30, 2027[1].
+* **Node.js 24:** Reaches EOL on April 30, 2028[1].
+* **Node.js 26:** Active LTS (transitioned to LTS in October 2026)[3], scheduled to reach EOL on April 30, 2029[1].
+
+*When a release line reaches End-of-Life, it stops receiving all updates, including critical security patches and bug fixes[4].*
+
+Sources:
+[1] [endoflife.date](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEOAo9PI7QzJhvX6zU2hriEAaJKY4S9TxWT9MysYQnCPYaZHMiVlW_qlpvUISsV1SlgXSlHoMA0Hc87y3ZnEMJ6xot0izMMN9RC8TUUxeeyKzpY)
+[2] [github.com](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGbVdT84cnNHAKAb3zX7ZJwVi36RgryU36rPIBCpzJ4TWPvuvqOfnHn9QxLfEWI61-wwmDigbf1IFFbil_WAsyUDP_uC7BHBdcX4OcbFihtR59XrU4NJoe229SSaTxXSqFGicm6nBn9HccG3RM3Dw==)
+[3] [masaischool.com](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF3KxKskkiuvNoy-IPKMOgiMaANDPikA0G_jtqBgW_5rlNFDvOJcnf94in_XHZQmiKLo590UO7L_rhUI9ludlIPcJR9JaEjy1evZex0_y7wab2OB8QT_m2pGXZzzUEuR9drPoZcMA91s2NK-sA8e5mLb_Sm6Ll99Fk=)
+[4] [nodejs.org](https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQF-nr2HU-PiEa1H4nIbFY1mqmovpdNYenbWc1udYS81wcmm06uPAFbK-PuT2CXIQBZfGACQLFgN-xkmYvt5MxQqMbvtAHKgxVM_NMvzetaRrPfXvGU=)
+
+Note: Source URLs are HTTP redirects; check where they resolve if you need the direct link.

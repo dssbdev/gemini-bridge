@@ -277,3 +277,33 @@ All succeeded, and every workspace was deleted afterwards. What changed or turne
 - **The sign-in log line changed** from `consumerOAuth: authenticated successfully as …` to `OAuth: authenticated successfully as …`. The new `AGY_ACCOUNT` check reads both. Some runs authenticate silently and log no account at all, so the check only fires when an account is named.
 - **New flags** (`--effort`, `--mode`, `--project`, `--sandbox`, `--remote-control`); the bridge uses none of them.
 - **The reader cited agy's saved copy of the page** (a `file:` link into `brain/<id>/.system_generated/steps/`) instead of the URL. The "Pages read" list, built from tool events, still names the real URL.
+
+## Addendum: v1.1 check on agy 1.6.4 (2026-12-25)
+
+agy had updated itself again, from 1.4.2 to 1.6.4, and v1.0 of the bridge no longer worked on it. Everything below was run live on 1.6.4. "Broken guard" means `hooks.json` pointed PreToolUse at a script that doesn't exist.
+
+| Finding | Evidence | What v1.1 does |
+|---|---|---|
+| `view_file` is now `read_file`, and its argument is `Path` instead of `AbsolutePath` | v1.0's guard denied the call as "not allowlisted"; the job still counted as succeeded | Uses the new name; a read that never opened its file fails |
+| No agent gets `read_url_content`, though `init.tools` still lists it | Tried on Hydrogen, Carbon, Neon and Helium, and in both agent modes; the default agent doesn't have it either. `read_file` refuses a URL ("path is not absolute") | Refuses URLs; research works from search summaries and says so |
+| Headless runs start in Auto mode (since 1.5.7) | Broken guard, agent with a shell tool: `echo bridge-test` ran | Passes `--settings` with `agentMode: ""` |
+| A hook that crashes lets the call through (since 1.5.25) | Same run | Discards a run with a finished tool call that has no "allow" in `guard.log` |
+| `agentMode: ""` stops shell commands but not file writes in the workspace, nor reads outside it | Broken guard: `whoami` was denied, `out.txt` was written, a file next to the workspace was read | Adds deny rules `command(*)`, `write_file(*)` and `read_file(<dir>)` for each blocked folder; all three then held with the guard broken |
+| `enableTelemetry` isn't a setting any more | `--settings` rejects it as unknown, and `/config` in print mode doesn't show it. Google's docs say the choice is saved with the account | Stops writing it; the README says to turn it off by hand |
+| Gemini 3.8 Flash and 3.1 Pro are gone from `agy models` | `invalid model selection` | Defaults are Hydrogen and Neon |
+| A print timeout is now `ERROR` with `finished_reason: print_timeout` and exit code 3 | 4 s timeout on a long prompt | Reported as `timeout` |
+| An unknown `--agent`, or an unknown name in `tools:`, now stops the run | Exit codes 1 and 3 | Nothing to do; the canary stays for older versions |
+| `/usage` leaves out `reset_time` for a window that hasn't been used | Claude and GPT rows | Shows a dash |
+
+The built server, run with `spike/smoke.mjs` and scratch folders:
+
+| Tool | Time | Tokens | Result |
+|---|---|---|---|
+| `gemini_quota` | 2.2 s | 0 | |
+| `gemini_ask` | 3.3 s | 2.7k | |
+| `gemini_read` (PDF) | 6.1 s | 8.8k | |
+| `gemini_image` | 11.7 s | 6.8k | |
+| `gemini_research` quick | 19.7 s | 10.5k | 4 queries, no unverified links |
+| `gemini_research` deep | 176 s | 92k | handed off after 150 s; note saved with 34 queries and 181 links, no unverified links |
+
+A copy of the server with a broken guard had its `gemini_read` result discarded as `guard_missing`, as intended.

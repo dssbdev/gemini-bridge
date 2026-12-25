@@ -1,34 +1,21 @@
-import { closeSync, existsSync, openSync, readFileSync, readSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ToolEvent } from './runner.js';
 
-export interface SourceRead {
-  /** URL passed to read_url_content (often a Google grounding redirect). */
-  requested: string;
-  /** The page's real URL where it could be worked out offline. */
-  url?: string;
-  via: 'direct' | 'canonical' | 'search-label' | 'unresolved';
-  /** Domain label from search results, for redirects whose page gave no canonical URL. */
-  label?: string;
-  stepIndex: number;
+/** A result link from search_web: the site's name and Google's redirect to the page. */
+export interface SearchSource {
+  label: string;
+  url: string;
 }
 
 export interface Sources {
-  read: SourceRead[];
+  /** Links the searches returned. agy has no tool for opening pages, so none of them was read. */
+  found: SearchSource[];
   queries: string[];
   /** URLs the model cited in its answer. */
   cited: string[];
-  /** Cited URLs that match no page actually read. */
+  /** Cited URLs that appear in no search result: made up, or garbled in copying. */
   unverified: string[];
-}
-
-export function isGroundingRedirect(raw: string): boolean {
-  try {
-    const u = new URL(raw);
-    return u.hostname === 'vertexaisearch.cloud.google.com' && u.pathname.startsWith('/grounding-api-redirect/');
-  } catch {
-    return false;
-  }
 }
 
 /** Comparison key: no scheme, `www.`, fragment, tracking params or trailing slash; host lowercased. */
@@ -46,112 +33,52 @@ export function normalizeUrl(raw: string): string {
   }
 }
 
-/** http(s) URLs in a markdown answer, from links and bare text, in order of first appearance. */
-export function extractCitedUrls(markdown: string): string[] {
+/** http(s) URLs in a markdown text, from links and bare text, in order of first appearance. */
+export function extractUrls(markdown: string): string[] {
   const found = new Set<string>();
   const re = /https?:\/\/[^\s<>"'`\]()]+(?:\([^\s<>"'`()]*\)[^\s<>"'`\]()]*)*/g;
-  for (const m of markdown.matchAll(re)) {
-    const url = m[0].replace(/[.,;:!?*_]+$/, '');
-    if (!isGroundingRedirect(url)) found.add(url);
-  }
+  for (const m of markdown.matchAll(re)) found.add(m[0].replace(/[.,;:!?*_]+$/, ''));
   return [...found];
 }
 
-export function canonicalFromHtml(html: string): string | undefined {
-  const patterns = [
-    /<link\b[^>]*\brel=["']?canonical["']?[^>]*\bhref=["']([^"']+)["']/i,
-    /<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\brel=["']?canonical["']?/i,
-    /<meta\b[^>]*\bproperty=["']og:url["'][^>]*\bcontent=["']([^"']+)["']/i,
-    /<meta\b[^>]*\bcontent=["']([^"']+)["'][^>]*\bproperty=["']og:url["']/i,
-  ];
-  for (const re of patterns) {
-    const m = html.match(re);
-    const url = m?.[1]?.trim().replace(/&amp;/g, '&');
-    if (url && /^https?:\/\//i.test(url) && !isGroundingRedirect(url)) return url;
-  }
-  return undefined;
-}
-
-function readHead(path: string, bytes = 256 * 1024): string {
-  const fd = openSync(path, 'r');
-  try {
-    const buf = Buffer.alloc(bytes);
-    const n = readSync(fd, buf, 0, bytes, 0);
-    return buf.subarray(0, n).toString('utf8');
-  } finally {
-    closeSync(fd);
-  }
-}
-
-/** Maps grounding-redirect URLs to the domain labels that search_web printed next to them. */
-function searchLabels(stepsDir: string, events: ToolEvent[]): Map<string, string> {
-  const labels = new Map<string, string>();
-  for (const e of events) {
-    if (e.name !== 'search_web' || e.state !== 'DONE') continue;
-    const file = join(stepsDir, String(e.stepIndex), 'output.txt');
-    if (!existsSync(file)) continue;
-    for (const m of readFileSync(file, 'utf8').matchAll(/\[\d+\]\s*\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) {
-      labels.set(m[2]!, m[1]!);
-    }
-  }
-  return labels;
-}
-
 /**
- * Sources come from tool events, not from the model's own list: pages from successful read_url_content
- * calls (authoritative) and queries from search_web. Grounding redirects are resolved offline from the
- * page agy saved under brain/<conversation>/.system_generated/steps/<n>/content.md.
+ * Sources come from tool events, not from the model's own list: the queries from search_web, and the links
+ * from the results agy saved under brain/<conversation>/.system_generated/steps/<n>/output.txt.
  */
 export function collectSources(events: ToolEvent[], opts: { brainDir: string; response: string }): Sources {
-  const stepsDir = join(opts.brainDir, '.system_generated', 'steps');
-  const labels = searchLabels(stepsDir, events);
-
   const queries: string[] = [];
+  const found = new Map<string, SearchSource>();
+  const known = new Set<string>();
   for (const e of events) {
+    if (e.name !== 'search_web') continue;
     const q = e.params.query;
-    if (e.name === 'search_web' && typeof q === 'string' && !queries.includes(q)) queries.push(q);
+    if (typeof q === 'string' && !queries.includes(q)) queries.push(q);
+    if (e.state !== 'DONE') continue;
+    const file = join(opts.brainDir, '.system_generated', 'steps', String(e.stepIndex), 'output.txt');
+    if (!existsSync(file)) continue;
+    const output = readFileSync(file, 'utf8');
+    for (const url of extractUrls(output)) known.add(normalizeUrl(url));
+    for (const m of output.matchAll(/^\[\d+\]\s*\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/gm)) found.set(m[2]!, { label: m[1]!, url: m[2]! });
   }
-
-  const read: SourceRead[] = [];
-  const seen = new Set<string>();
-  for (const e of events) {
-    if (e.name !== 'read_url_content' || e.state !== 'DONE') continue;
-    const requested = String(e.params.Url ?? e.params.url ?? '');
-    if (!requested) continue;
-    let source: SourceRead;
-    if (!isGroundingRedirect(requested)) source = { requested, url: requested, via: 'direct', stepIndex: e.stepIndex };
-    else {
-      const file = join(stepsDir, String(e.stepIndex), 'content.md');
-      const canonical = existsSync(file) ? canonicalFromHtml(readHead(file)) : undefined;
-      const label = labels.get(requested);
-      source = canonical
-        ? { requested, url: canonical, via: 'canonical', label, stepIndex: e.stepIndex }
-        : { requested, via: label ? 'search-label' : 'unresolved', label, stepIndex: e.stepIndex };
-    }
-    const key = source.url ? normalizeUrl(source.url) : requested;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    read.push(source);
-  }
-
-  const readKeys = new Set(read.filter((r) => r.url).map((r) => normalizeUrl(r.url!)));
-  const cited = extractCitedUrls(opts.response);
-  const unverified = cited.filter((c) => !readKeys.has(normalizeUrl(c)));
-  return { read, queries, cited, unverified };
+  const cited = extractUrls(opts.response);
+  return { found: [...found.values()], queries, cited, unverified: cited.filter((c) => !known.has(normalizeUrl(c))) };
 }
 
-export function formatSourceLine(s: SourceRead): string {
-  if (s.url) return s.via === 'canonical' ? `- ${s.url} (via Google search redirect)` : `- ${s.url}`;
-  return `- ${s.label ?? 'unknown site'} (Google search redirect; real URL not recoverable offline)`;
+/** The sites behind the search results, once each, for a short summary. */
+export function siteNames(src: Sources): string[] {
+  return [...new Set(src.found.map((s) => s.label))];
 }
 
-/** Markdown blocks shared by inline answers and saved reports. */
-export function renderSources(src: Sources, heading = '##'): string {
-  const parts: string[] = [];
-  parts.push(`${heading} Sources read`, '', src.read.length ? src.read.map(formatSourceLine).join('\n') : '_No pages were read; the answer rests on search summaries only._');
+/** Markdown blocks shared by inline answers and saved reports. `links: false` names the sites only. */
+export function renderSources(src: Sources, opts: { links?: boolean } = {}): string {
+  const parts: string[] = ['## Search results used', ''];
+  if (src.found.length) {
+    const list = opts.links === false ? siteNames(src).join(', ') : src.found.map((s) => `- [${s.label}](${s.url})`).join('\n');
+    parts.push('_From Google search summaries. Gemini did not open these pages, so check key facts at the source._', '', list);
+  } else parts.push('_No search results were recorded; the answer rests on what the model already knew._');
   if (src.unverified.length) {
-    parts.push('', '**Cited but never read (unverified):**', '', src.unverified.map((u) => `- ${u}`).join('\n'));
+    parts.push('', '**Cited but not in any search result (unverified):**', '', src.unverified.map((u) => `- ${u}`).join('\n'));
   }
-  parts.push('', `${heading} Search queries`, '', src.queries.length ? src.queries.map((q) => `- ${q}`).join('\n') : '_None._');
+  parts.push('', '## Search queries', '', src.queries.length ? src.queries.map((q) => `- ${q}`).join('\n') : '_None._');
   return parts.join('\n');
 }

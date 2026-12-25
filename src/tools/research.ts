@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Config } from '../config.js';
 import { assertNoBlockedPathInText } from '../policy.js';
 import { brainDir } from '../runner.js';
-import { collectSources, formatSourceLine, renderSources } from '../sources.js';
+import { collectSources, renderSources, siteNames } from '../sources.js';
 import { localDate, stripTrailingSources, writeResearch } from '../writer.js';
 import { failureMessage, footer, modelSlug, refusal, runAsJob, runInWorkspace, text, type BridgeContext } from './common.js';
 
@@ -17,13 +17,13 @@ export const researchShape = {
 
 export function researchDescription(cfg: Config): string {
   const deep = cfg.vaultDir
-    ? 'depth "deep" writes a structured report (5–20 min) and by default saves it as a note in the vault, returning the path, a short summary and the sources.'
+    ? 'depth "deep" writes a structured report (5–20 min) and by default saves it as a note in the vault, returning the path, a short summary and the sites found.'
     : 'depth "deep" writes a structured report (5–20 min) and returns it inline (no vault is configured, so nothing is saved).';
   return [
     `Web research on your Google AI Pro quota (Gemini + Google Search). Use for sweeps across many sources, current information, or to save Claude context. Long runs return a job id; check it with gemini_job. ${cfg.contentRule}`,
     'Gemini cannot see this conversation, so put all context in `question`.',
     `depth "quick" answers inline (usually 1–3 min). ${deep}`,
-    'Sources listed as "read" come from the pages Gemini actually fetched; URLs it cites without reading are flagged as unverified.',
+    'It works from Google search summaries and cannot open pages, so check key facts at the linked sources; links it cites that no search returned are flagged as unverified.',
   ].join(' ');
 }
 
@@ -50,13 +50,15 @@ export function extractSummary(report: string, maxWords = 200): string {
   return words.length <= maxWords ? body : `${words.slice(0, maxWords).join(' ')} …`;
 }
 
+const CITE = 'After each factual claim, cite a source link the search returned, as [site name](link), with the link copied exactly. Do not add a list of sources at the end; it is added for you.';
+
 export function researchPrompt(question: string, depth: 'quick' | 'deep'): string {
   if (depth === 'quick') {
     return [
       `Research question: ${question}`,
       '',
-      'Use search_web to find relevant sources, then read the two or three most relevant pages with read_url_content (independent sources when the topic allows; no more than three pages, and view only the parts of a saved page you need).',
-      'Answer concisely in markdown. Cite each factual claim inline with the URL of a page you actually read. End with a "Sources" list of the URLs you read.',
+      'Run two to four focused searches with search_web. You cannot open pages, so work from what the searches return, and search again when a key fact is missing or sources disagree.',
+      `Answer concisely in markdown. ${CITE} Say plainly when something could not be confirmed.`,
     ].join('\n');
   }
   return [
@@ -65,9 +67,8 @@ export function researchPrompt(question: string, depth: 'quick' | 'deep'): strin
     'Write a structured research report in markdown for another AI that will use it as reference material.',
     '- Start with "## Summary": at most 150 words, the key findings and the bottom line.',
     '- Then sections with "##" headings. Use tables where they help comparisons. Do not add a top-level "#" title.',
-    '- Search broadly with several queries, read the strongest primary sources with read_url_content, and cross-check key facts across independent sources.',
-    '- Cite every factual claim inline with the URL of a page you actually read. Say plainly when something could not be verified or sources disagree.',
-    '- End with "## Sources" listing the URLs you read.',
+    '- You cannot open pages, so work from what search_web returns. Run many specific searches (ten or more for a broad question), aim at primary sources, and cross-check key facts across independent sites.',
+    `- ${CITE} Say plainly when something could not be confirmed or sources disagree.`,
   ].join('\n');
 }
 
@@ -93,7 +94,7 @@ export function registerResearch(server: McpServer, ctx: BridgeContext): void {
           model: slug,
           prompt: researchPrompt(question, depth),
           printTimeoutSec: depth === 'deep' ? 1200 : 300,
-          allow: ['search_web', 'read_url_content', 'view_file'],
+          allow: ['search_web'],
         });
         if (!run.ok) throw new Error(failureMessage(run));
         const sources = collectSources(run.toolEvents, { brainDir: brainDir(ctx.cfg, run.conversationId), response: run.response });
@@ -117,16 +118,16 @@ export function registerResearch(server: McpServer, ctx: BridgeContext): void {
             '',
             extractSummary(run.response),
             '',
-            '## Sources read',
-            '',
-            sources.read.length ? sources.read.map(formatSourceLine).join('\n') : '_No pages were read._',
-            ...(sources.unverified.length ? ['', `Unverified citations (cited, never read): ${sources.unverified.length}; listed in the note.`] : []),
+            `Based on search summaries (no pages opened) from: ${siteNames(sources).join(', ') || 'no recorded results'}. The links are in the note.`,
+            ...(sources.unverified.length ? ['', `Unverified citations (in no search result): ${sources.unverified.length}; listed in the note.`] : []),
             '',
             footer(run, job.id),
           ];
           return { result: lines.join('\n'), result_path: path };
         }
-        return { result: `${stripTrailingSources(run.response)}\n\n${renderSources(sources)}\n\n${footer(run, job.id)}` };
+        // The redirect links are long; when the answer already cites some, listing them all again only costs the caller tokens.
+        const links = sources.cited.length === sources.unverified.length;
+        return { result: `${stripTrailingSources(run.response)}\n\n${renderSources(sources, { links })}\n\n${footer(run, job.id)}` };
       });
     },
   );
